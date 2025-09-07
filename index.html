@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detetive do Tempo: Missão 1964</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #FDF6E3;
+            color: #586E75;
+        }
+        .font-mono {
+            font-family: 'Roboto Mono', monospace;
+        }
+        .mission-card {
+            background-color: #EEE8D5;
+            border: 2px solid #93A1A1;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .mission-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+        .completed .status-indicator {
+            background-color: #859900;
+            color: white;
+            content: '✔';
+        }
+        .locked {
+            filter: grayscale(1);
+            pointer-events: none;
+            opacity: 0.6;
+        }
+        .btn {
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.25rem;
+            transition: background-color 0.3s;
+        }
+        .btn-primary {
+            background-color: #268BD2;
+            color: #FDF6E3;
+        }
+        .btn-primary:hover {
+            background-color: #2073AF;
+        }
+        .btn-secondary {
+            background-color: #6C71C4;
+            color: #FDF6E3;
+        }
+        .btn-secondary:hover {
+             background-color: #5A5EAD;
+        }
+        .quiz-option {
+            border: 2px solid #93A1A1;
+            cursor: pointer;
+        }
+        .quiz-option.selected {
+            background-color: #B58900;
+            color: white;
+            border-color: #B58900;
+        }
+        .quiz-option.correct {
+            background-color: #859900;
+            color: white;
+            border-color: #859900;
+        }
+        .quiz-option.incorrect {
+            background-color: #DC322F;
+            color: white;
+            border-color: #DC322F;
+        }
+        .delete-btn {
+            cursor: pointer;
+            padding: 0 8px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+
+        <div id="start-screen" class="min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white p-8 rounded-lg shadow-2xl max-w-lg w-full text-center border-4 border-[#93A1A1]">
+                <h1 class="text-4xl font-black text-[#CB4B16] font-mono">DETETIVE DO TEMPO</h1>
+                <p class="text-xl font-bold text-[#D33682] mt-2">Missão: 1964</p>
+                <p class="mt-4 text-lg">Viaje para um dos períodos mais intensos da história. Sua missão é investigar os eventos que abalaram o mundo, a América Latina, o Brasil e um pequeno distrito na Bahia. Você está pronto?</p>
+                <div class="mt-6">
+                    <label for="student-name" class="block font-bold mb-2">Digite seu nome de detetive:</label>
+                    <input type="text" id="student-name" class="w-full p-2 border-2 border-[#93A1A1] rounded-md focus:outline-none focus:ring-2 focus:ring-[#268BD2]" placeholder="Seu nome completo">
+                    <button id="start-button" class="btn btn-primary mt-4 w-full">Iniciar Missão</button>
+                    <p id="loading-message" class="mt-2 text-sm hidden">Registrando agente... Por favor, aguarde.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard-screen" class="hidden">
+            <header class="bg-[#EEE8D5] p-4 shadow-md">
+                <div class="container mx-auto flex justify-between items-center">
+                    <h1 class="text-2xl font-bold font-mono text-[#CB4B16]">PAINEL DE MISSÕES</h1>
+                    <div class="text-right">
+                        <p class="font-mono">Agente:</p>
+                        <p id="player-name" class="font-bold text-lg text-[#268BD2]"></p>
+                    </div>
+                </div>
+            </header>
+            <main class="container mx-auto p-4 md:p-8">
+                <div class="mb-8 bg-white rounded-lg shadow-lg border-2 border-[#93A1A1]">
+                    <div id="student-list-header" class="p-4 flex justify-between items-center cursor-pointer">
+                        <h2 class="text-2xl font-bold font-mono text-[#268BD2]">Agentes Registrados</h2>
+                        <span id="list-toggle-icon" class="font-mono text-2xl font-bold">▼</span>
+                    </div>
+                    <div id="student-list-container" class="px-4 pb-4 border-t-2 border-gray-200 hidden">
+                        <div id="student-list" class="max-h-48 overflow-y-auto mt-4">
+                            <p class="text-gray-500">Carregando lista de agentes...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="missions-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                </div>
+            </main>
+        </div>
+
+        <div id="mission-screen" class="hidden">
+            <main class="container mx-auto p-4 md:p-8">
+                <div id="mission-content" class="bg-white p-6 rounded-lg shadow-xl border-2 border-[#93A1A1]">
+                </div>
+                 <button id="back-to-dashboard" class="btn btn-secondary mt-8">Voltar ao Painel</button>
+            </main>
+        </div>
+        <div id="library-modal" class="fixed inset-0 hidden items-center justify-center p-4 modal-backdrop z-50">
+            <div class="bg-white rounded-lg shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+                <div class="p-4 border-b flex justify-between items-center">
+                    <h2 id="library-title" class="text-2xl font-bold font-mono text-[#CB4B16]"></h2>
+                    <button id="close-library" class="text-3xl font-bold">&times;</button>
+                </div>
+                <div id="library-content" class="p-6 overflow-y-auto">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SEÇÃO DE VARIÁVEIS E DADOS (SEM MUDANÇAS) ---
+        const appState = {
+            currentScreen: 'start',
+            playerName: '',
+            missions: {},
+            currentMission: null,
+        };
+        const JSONBIN_API_KEY = '$2a$10$wPT5qB/exmNutdx05iFgk.ZFuJSl8wAaOiKQSg6VYfVHb2Gy0.gym';
+        const JSONBIN_BIN_ID = '68bdc2a443b1c97be93a359d';
+        const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
+        const data = {
+            mundo: {
+                title: "O Mundo em Ebulição",
+                briefing: "O mundo está dividido. Duas superpotências, EUA e URSS, disputam o poder em uma Guerra Fria que esquenta perigosamente. Sua missão é investigar os símbolos dessa tensão: um muro em Berlim e mísseis em Cuba.",
+                images: [
+                    { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Muro+de+Berlim+(1961)', alt: 'Construção do Muro de Berlim' },
+                    { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Crise+dos+Misseis+(1962)', alt: 'Mapa da Crise dos Mísseis de Cuba' },
+                    { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Yuri+Gagarin+(1961)', alt: 'Cosmonauta Yuri Gagarin' }
+                ],
+                libraryText: `<h3 class="text-xl font-bold mb-4">1. O Cenário Mundial: O Auge da Guerra Fria (1960-1964)</h3><p class="mb-4">O período entre 1960 e 1964 representou o ápice da tensão na Guerra Fria... Em 13 de agosto de 1961, o governo da Alemanha Oriental iniciou a construção do Muro de Berlim para estancar a fuga de seus cidadãos para o lado ocidental, tornando-se o símbolo da Cortina de Ferro.</p><p class="mb-4">Em outubro de 1962, a Crise dos Mísseis em Cuba colocou o mundo à beira de uma guerra nuclear, quando os EUA descobriram que a URSS estava instalando mísseis nucleares na ilha. A crise foi resolvida diplomaticamente, mas serviu como um alerta brutal.</p><p class="mb-4">Paralelamente, a Corrida Espacial atingia seu auge. Em 12 de abril de 1961, o cosmonauta soviético Yuri Gagarin tornou-se o primeiro ser humano a orbitar a Terra. A década também viu a ascensão de movimentos por direitos civis, como a Marcha sobre Washington em 1963, e uma revolução cultural liderada por bandas como The Beatles.</p>`,
+                quiz: [ { q: "Qual evento de 1962 quase iniciou uma guerra nuclear entre EUA e URSS?", a: 1, o: ["Construção do Muro de Berlim", "Crise dos Mísseis em Cuba", "Invasão da Baía dos Porcos"] }, { q: "Quem foi o primeiro ser humano a viajar para o espaço em 1961?", a: 0, o: ["Yuri Gagarin", "Neil Armstrong", "Alan Shepard"] }, { q: "O que a 'Beatlemania', que explodiu em 1964, representou culturalmente?", a: 2, o: ["Um movimento político socialista", "Apenas um novo estilo musical", "Uma nova cultura jovem que questionava valores tradicionais"] } ]
+            },
+            america_latina: {
+                title: "América Latina sob Pressão",
+                briefing: "A Revolução Cubana acendeu um estopim no continente. Os EUA, temendo uma 'nova Cuba', implementaram uma dupla estratégia: ajuda econômica e apoio a regimes militares. Investigue a 'Aliança para o Progresso' e a 'Doutrina de Segurança Nacional'.",
+                images: [ { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Alianca+pelo+Progresso', alt: 'Símbolo da Aliança para o Progresso' }, { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Mapa+America+Latina', alt: 'Mapa político da América Latina nos anos 60' } ],
+                libraryText: `<h3 class="text-xl font-bold mb-4">2. A América Latina sob Pressão</h3><p class="mb-4">A Revolução Cubana de 1959, alinhada à URSS, alterou radicalmente a geopolítica. O 'fantasma de Cuba' levou os EUA a uma dupla estratégia. A primeira foi a 'Aliança para o Progresso' (1961), um programa de ajuda econômica para promover reformas sociais e conter o comunismo.</p><p class="mb-4">A segunda foi a 'Doutrina de Segurança Nacional', que definia o principal inimigo como o 'inimigo interno' (sindicalistas, estudantes, etc., rotulados de 'subversivos'). Essa doutrina justificou a intervenção das Forças Armadas na política e a instalação de ditaduras por todo o continente.</p><p class="mb-4">Culturalmente, o período viu a explosão do 'Boom Literário', com autores como Julio Cortázar e Mario Vargas Llosa ganhando reconhecimento mundial por suas obras que exploravam a complexa realidade do continente.</p>`,
+                quiz: [ { q: "Qual era o principal objetivo da 'Aliança para o Progresso' lançada pelos EUA?", a: 1, o: ["Promover a união militar do continente", "Conter o avanço do comunismo com ajuda econômica e social", "Criar uma área de livre comércio"] }, { q: "A 'Doutrina de Segurança Nacional' definia como principal ameaça...", a: 2, o: ["Uma invasão da União Soviética", "A crise econômica e a inflação", "O 'inimigo interno', como sindicalistas e estudantes"] }, { q: "O que foi o 'Boom Literário'?", a: 0, o: ["Um fenômeno editorial que projetou mundialmente escritores latino-americanos", "Um programa de alfabetização em massa", "Uma revolta de intelectuais contra os governos"] } ]
+            },
+            brasil: {
+                title: "Brasil: À Beira do Abismo",
+                briefing: "O Brasil vive uma crise profunda. A renúncia de um presidente, um governo sob constante ataque e a proposta de 'Reformas de Base' dividem a nação. Sua missão é entender a escalada de tensão que levou ao Golpe Civil-Militar de 1964.",
+                images: [ { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Jango+na+Central+do+Brasil', alt: 'Comício da Central do Brasil em 1964' }, { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Tanques+nas+ruas+(1964)', alt: 'Tanques militares nas ruas do Rio de Janeiro' } ],
+                libraryText: `<h3 class="text-xl font-bold mb-4">3. Brasil: Da Crise Política ao Golpe de 1964</h3><p class="mb-4">O período começou com a renúncia do presidente Jânio Quadros em 1961. A posse de seu vice, João Goulart ('Jango'), sofreu oposição militar e só foi possível com a adoção do parlamentarismo. Jango só recuperou plenos poderes em 1963.</p><p class="mb-4">Seu governo propôs as 'Reformas de Base' (agrária, urbana, educacional, etc.), que mobilizaram apoio popular mas uniram uma forte oposição conservadora (empresários, latifundiários, militares). A crise econômica, com inflação de quase 92% em 1964, agravou o cenário.</p><p class="mb-4">O Comício da Central do Brasil, em 13 de março de 1964, onde Jango defendeu as reformas, foi o estopim. Em 31 de março, um golpe civil-militar, apoiado pelos EUA e setores da sociedade, depôs o presidente, iniciando uma ditadura de 21 anos.</p>`,
+                quiz: [ { q: "Por que a posse de João Goulart em 1961 foi conturbada?", a: 2, o: ["Porque ele renunciou logo em seguida", "Porque ele não queria ser presidente", "Porque setores militares o consideravam de esquerda e tentaram impedir sua posse"] }, { q: "O que eram as 'Reformas de Base' propostas por Jango?", a: 0, o: ["Um conjunto de mudanças estruturais (agrária, urbana, etc.)", "Apenas uma reforma no sistema de votação", "Um plano para aumentar impostos"] }, { q: "Qual evento é considerado o estopim para o Golpe de 1964?", a: 1, o: ["A renúncia de Jânio Quadros", "O Comício da Central do Brasil", "A Crise dos Mísseis em Cuba"] } ]
+            },
+            salinas: {
+                title: "O Berço de Salinas",
+                briefing: "Longe das grandes tensões, uma comunidade no Recôncavo Baiano vive sua própria história. Enquanto o Brasil se dividia, Salinas da Margarida lutava por um sonho: a autonomia. Investigue o nascimento deste município.",
+                images: [ { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Recôncavo+Baiano+(Anos+60)', alt: 'Paisagem do Recôncavo Baiano na década de 60' }, { src: 'https://placehold.co/600x400/EEE8D5/586E75?text=Mapa+da+Bahia+com+Salinas', alt: 'Mapa da Bahia destacando Salinas da Margarida' } ],
+                libraryText: `<h3 class="text-xl font-bold mb-4">4. O Âmbito Local: O Nascimento de Salinas da Margarida</h3><p class="mb-4">Enquanto o Brasil mergulhava na crise, a comunidade de Salinas da Margarida, então um distrito de Itaparica, lutava por sua emancipação. Lideranças locais, como Manoel Dias de Albuquerque ('Tenente Iozinho'), foram fundamentais nesse processo.</p><p class="mb-4">A vitória veio em 27 de julho de 1962, com a criação oficial do município. A instalação ocorreu em 7 de abril de 1963, com a posse do primeiro prefeito e vereadores, um forte contraste com a desintegração da democracia em nível nacional.</p><p class="mb-4">A economia local era tradicional, baseada na pesca artesanal e na mariscagem, com a extração de sal já em declínio. A cultura era (e é) profundamente marcada pela herança do Recôncavo Baiano, berço de manifestações como o Samba de Roda.</p>`,
+                quiz: [ { q: "Em que data Salinas da Margarida conquistou sua emancipação política?", a: 1, o: ["31 de março de 1964", "27 de julho de 1962", "7 de abril de 1963"] }, { q: "Antes de 1962, Salinas da Margarida era um distrito de qual município?", a: 2, o: ["Salvador", "Nazaré", "Itaparica"] }, { q: "Qual era a principal base da economia de Salinas na década de 1960?", a: 0, o: ["Pesca artesanal e mariscagem", "Turismo em grande escala", "Indústria petrolífera"] } ]
+            }
+        };
+
+        const screens = { start: document.getElementById('start-screen'), dashboard: document.getElementById('dashboard-screen'), mission: document.getElementById('mission-screen') };
+        const libraryModal = document.getElementById('library-modal');
+
+        // --- SEÇÃO DE FUNÇÕES PRINCIPAIS (SEM MUDANÇAS NA LÓGICA) ---
+        function init() {
+            Object.keys(data).forEach(key => { appState.missions[key] = { completed: false, score: 0 }; });
+            document.getElementById('start-button').addEventListener('click', startGame);
+            document.getElementById('back-to-dashboard').addEventListener('click', () => showScreen('dashboard'));
+            document.getElementById('close-library').addEventListener('click', closeLibrary);
+            render();
+        }
+        async function registerStudent(name) {
+            if (!JSONBIN_API_KEY || JSONBIN_API_KEY.includes('PASTE') || !JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes('PASTE')) { console.warn("JSONBin API Key ou Bin ID não configurados. Registro pulado."); return; }
+            document.getElementById('loading-message').classList.remove('hidden'); document.getElementById('start-button').disabled = true;
+            try {
+                const getResponse = await fetch(`${JSONBIN_URL}/latest`, { headers: { 'X-Master-Key': JSONBIN_API_KEY } });
+                let currentData = { students: [] };
+                if (getResponse.ok) { const jsonRecord = await getResponse.json(); currentData = jsonRecord.record; } else if (getResponse.status !== 404) { throw new Error(`Erro ao buscar dados: ${getResponse.statusText}`); }
+                if (!Array.isArray(currentData.students)) { currentData.students = []; }
+                currentData.students.push({ name: name, timestamp: new Date().toISOString() });
+                const putResponse = await fetch(JSONBIN_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Versioning': 'false' }, body: JSON.stringify(currentData) });
+                if (!putResponse.ok) { throw new Error(`Erro ao salvar dados: ${putResponse.statusText}`); }
+            } catch (error) { console.error('Falha no registro com JSONBin:', error); alert("Não foi possível registrar o nome. Verifique a configuração e a conexão. Você pode continuar a missão mesmo assim."); } finally { document.getElementById('loading-message').classList.add('hidden'); document.getElementById('start-button').disabled = false; }
+        }
+        async function startGame() {
+            const nameInput = document.getElementById('student-name'); const name = nameInput.value.trim();
+            if (name === '') { alert('Por favor, digite seu nome para iniciar a missão.'); return; }
+            appState.playerName = name; await registerStudent(name); document.getElementById('player-name').textContent = appState.playerName; showScreen('dashboard');
+        }
+        function showScreen(screenName) { appState.currentScreen = screenName; render(); }
+        function startMission(missionKey) { appState.currentMission = missionKey; showScreen('mission'); }
+        function openLibrary(missionKey) { const missionData = data[missionKey]; document.getElementById('library-title').textContent = missionData.title; document.getElementById('library-content').innerHTML = missionData.libraryText; libraryModal.classList.remove('hidden'); libraryModal.classList.add('flex'); }
+        function closeLibrary() { libraryModal.classList.add('hidden'); libraryModal.classList.remove('flex'); }
+        function render() {
+            Object.keys(screens).forEach(key => { screens[key].classList.add('hidden'); });
+            screens[appState.currentScreen].classList.remove('hidden');
+            if (appState.currentScreen === 'dashboard') { renderDashboard(); } else if (appState.currentScreen === 'mission') { renderMission(); }
+        }
+        async function fetchStudentList() {
+            if (!JSONBIN_API_KEY || JSONBIN_API_KEY.includes('PASTE') || !JSONBIN_BIN_ID || JSONBIN_BIN_ID.includes('PASTE')) { console.warn("JSONBin não configurado. Não é possível carregar a lista de alunos."); return []; }
+            try {
+                const response = await fetch(`${JSONBIN_URL}/latest`, { headers: { 'X-Master-Key': JSONBIN_API_KEY } });
+                if (!response.ok) { throw new Error(`Erro ao buscar lista: ${response.statusText}`); }
+                const data = await response.json(); return data.record.students || [];
+            } catch (error) { console.error("Falha ao buscar lista de alunos:", error); return []; }
+        }
+        function renderStudentList(students) {
+            const container = document.getElementById('student-list');
+            if (students.length === 0) { container.innerHTML = '<p class="text-gray-500">Nenhum agente registrado ainda.</p>'; return; }
+            const reversedStudents = students.slice().reverse(); let listHtml = '<ul class="space-y-2">';
+            reversedStudents.forEach(student => {
+                const date = new Date(student.timestamp);
+                const formattedDate = date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                listHtml += `<li class="p-2 bg-gray-50 rounded border border-gray-200 flex justify-between items-center"><span class="font-semibold">${student.name}</span><div class="flex items-center"><span class="text-sm text-gray-500 mr-4">${formattedDate}</span><button class="delete-btn text-red-500 font-bold hover:text-red-700" data-timestamp="${student.timestamp}" title="Excluir registro">X</button></div></li>`;
+            });
+            listHtml += '</ul>'; container.innerHTML = listHtml;
+        }
+        async function renderDashboard() {
+            const grid = document.getElementById('missions-grid'); grid.innerHTML = '';
+            const students = await fetchStudentList(); renderStudentList(students);
+            Object.keys(data).forEach((key, index) => {
+                const mission = data[key]; const missionState = appState.missions[key];
+                const isLocked = index > 0 && !appState.missions[Object.keys(data)[index - 1]].completed;
+                const card = document.createElement('div'); card.className = `mission-card p-6 rounded-lg shadow-lg cursor-pointer flex flex-col justify-between ${missionState.completed ? 'completed' : ''} ${isLocked ? 'locked' : ''}`;
+                card.innerHTML = `<div><div class="flex justify-between items-start"><span class="font-mono text-sm bg-[#586E75] text-white py-1 px-2 rounded">MISSÃO 0${index + 1}</span>${missionState.completed ? '<span class="status-indicator font-bold text-2xl text-[#859900]">✔</span>' : ''}</div><h2 class="text-2xl font-bold mt-4 mb-2 text-[#D33682]">${mission.title}</h2><p>${mission.briefing}</p></div><button class="btn btn-primary mt-6 w-full">${missionState.completed ? 'Revisar Missão' : 'Iniciar Missão'}</button>`;
+                if (!isLocked) { card.querySelector('button').addEventListener('click', () => startMission(key)); }
+                grid.appendChild(card);
+            });
+        }
+        function renderMission() {
+            const missionKey = appState.currentMission; const missionData = data[missionKey]; const contentDiv = document.getElementById('mission-content');
+            let imagesHtml = missionData.images.map(img => `<div class="p-2 border-2 border-[#93A1A1] bg-[#EEE8D5]"><img src="${img.src}" alt="${img.alt}" class="w-full h-auto object-cover rounded"></div>`).join('');
+            let quizHtml = '<div id="quiz-container">';
+            missionData.quiz.forEach((q, index) => {
+                let optionsHtml = q.o.map((opt, optIndex) => `<div class="quiz-option p-4 mt-2 rounded-md" data-option="${optIndex}">${opt}</div>`).join('');
+                quizHtml += `<div class="quiz-question mt-6" data-question="${index}" data-answer="${q.a}"><h4 class="text-lg font-bold">${index + 1}. ${q.q}</h4>${optionsHtml}</div>`;
+            });
+            quizHtml += '</div><button id="submit-quiz" class="btn btn-primary mt-6 hidden">Finalizar Desafio</button><div id="quiz-result" class="mt-4 font-bold text-xl text-center"></div>';
+            contentDiv.innerHTML = `<div class="text-center"><h2 class="text-4xl font-black text-[#CB4B16] font-mono">${missionData.title}</h2><p class="mt-2 text-lg">${missionData.briefing}</p><button id="open-library-btn" class="btn btn-secondary mt-4">Abrir Arquivos (Biblioteca)</button></div><hr class="my-8 border-t-2 border-[#93A1A1]"><h3 class="text-2xl font-bold font-mono text-center mb-4">Galeria de Evidências</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-4">${imagesHtml}</div><hr class="my-8 border-t-2 border-[#93A1A1]"><h3 class="text-2xl font-bold font-mono text-center mb-4">Desafio do Detetive</h3>${quizHtml}`;
+            document.getElementById('open-library-btn').addEventListener('click', () => openLibrary(missionKey));
+            const quizContainer = document.getElementById('quiz-container'); let selectedAnswers = {};
+            quizContainer.querySelectorAll('.quiz-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    const questionDiv = option.closest('.quiz-question'); const questionIndex = questionDiv.dataset.question;
+                    questionDiv.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected'); selectedAnswers[questionIndex] = option.dataset.option;
+                    if (Object.keys(selectedAnswers).length === missionData.quiz.length) { document.getElementById('submit-quiz').classList.remove('hidden'); }
+                });
+            });
+            document.getElementById('submit-quiz').addEventListener('click', () => {
+                let score = 0;
+                quizContainer.querySelectorAll('.quiz-question').forEach((qDiv, index) => {
+                    const answer = qDiv.dataset.answer; const selected = selectedAnswers[index]; const options = qDiv.querySelectorAll('.quiz-option');
+                    options.forEach(opt => { opt.style.pointerEvents = 'none'; if (opt.dataset.option === answer) { opt.classList.add('correct'); } });
+                    if (selected === answer) { score++; } else if (selected !== undefined) { options[selected].classList.add('incorrect'); }
+                });
+                const resultDiv = document.getElementById('quiz-result'); const totalQuestions = missionData.quiz.length;
+                resultDiv.textContent = `Você acertou ${score} de ${totalQuestions} pistas!`;
+                if (score === totalQuestions) { resultDiv.innerHTML += '<br>Excelente trabalho, detetive! Missão concluída com sucesso.'; appState.missions[missionKey].completed = true; } else { resultDiv.innerHTML += '<br>Bom trabalho. Revise os arquivos na biblioteca para fortalecer a investigação.'; appState.missions[missionKey].completed = true; }
+                document.getElementById('submit-quiz').classList.add('hidden');
+            });
+        }
+        async function deleteStudentEntry(timestampToDelete) {
+            try {
+                const allStudents = await fetchStudentList();
+                const updatedStudents = allStudents.filter(student => student.timestamp !== timestampToDelete);
+                const dataToSave = { students: updatedStudents };
+                const putResponse = await fetch(JSONBIN_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_API_KEY, 'X-Bin-Versioning': 'false' }, body: JSON.stringify(dataToSave) });
+                if (!putResponse.ok) { throw new Error(`Erro ao salvar a lista atualizada: ${putResponse.statusText}`); }
+                return true;
+            } catch (error) { console.error('Falha ao excluir o registro do aluno:', error); alert('Ocorreu um erro ao tentar excluir o registro. Tente novamente.'); return false; }
+        }
+
+        // --- NOVO CÓDIGO PARA OS EVENTOS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Evento de clique para exclusão
+            const studentListElement = document.getElementById('student-list');
+            studentListElement.addEventListener('click', async (event) => {
+                const deleteButton = event.target.closest('.delete-btn');
+                if (deleteButton) {
+                    const timestamp = deleteButton.dataset.timestamp;
+                    const studentName = deleteButton.closest('li').querySelector('.font-semibold').textContent;
+                    if (confirm(`Tem certeza que deseja excluir o registro de "${studentName}"?`)) {
+                        const success = await deleteStudentEntry(timestamp);
+                        if (success) { await renderDashboard(); }
+                    }
+                }
+            });
+
+            // NOVO CÓDIGO PARA CONTROLE DA SANFONA
+            const header = document.getElementById('student-list-header');
+            const listContainer = document.getElementById('student-list-container');
+            const icon = document.getElementById('list-toggle-icon');
+            header.addEventListener('click', () => {
+                listContainer.classList.toggle('hidden');
+                icon.textContent = listContainer.classList.contains('hidden') ? '▼' : '▲';
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
